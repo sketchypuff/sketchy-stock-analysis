@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+# generated outputs
+*_Sketchy_Stock_Checklist.xlsx
+values*.json
