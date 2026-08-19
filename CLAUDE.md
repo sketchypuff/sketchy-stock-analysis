@@ -11,24 +11,26 @@ The skill researches an Indian (NSE/BSE) stock and emits a filled Excel checklis
 `README.md` at the root is the full user-facing documentation and is the canonical doc —
 keep it in sync when behavior changes.
 
-## Layout gotcha
-
-The repo root and the skill directory **share the name `sketchy-stock-analysis`**:
+## Layout
 
 ```
-sketchy-stock-analysis/          # repo root
-├── README.md                    # all documentation
+sketchy-stock-analysis/              # repo root — scaffolding, never shipped
+├── README.md                        # all user-facing documentation
 ├── CLAUDE.md
-└── sketchy-stock-analysis/      # ← THE SKILL (this is the distributable unit)
+└── skills/
+    └── sketchy-stock-analysis/      # ← THE SKILL (the distributable unit)
 ```
 
-The inner directory is what gets symlinked into `~/.claude/skills/`, committed to a
-project's `.claude/skills/`, or zipped for claude.ai. Paths in commands are frequently
-doubled — check which level you're at before running anything.
+`skills/sketchy-stock-analysis/` is what gets symlinked into `~/.claude/skills/`, committed
+to a project's `.claude/skills/`, or zipped for claude.ai. Repo-level files stay outside it
+deliberately, so they don't ship with the skill.
 
-**The slash command derives from the directory name, not frontmatter `name`.** For personal
-and project skills, `name:` in `SKILL.md` is only a display label. Renaming the skill means
-renaming the directory.
+**The leaf directory name is load-bearing and must stay `sketchy-stock-analysis`.** For
+personal and project skills the slash command derives from the directory name — frontmatter
+`name:` is only a display label. Renaming that directory silently changes the command.
+The `skills/` parent exists to disambiguate it from the identically-named repo root, and
+matches the plugin layout (`<plugin>/skills/<skill-name>/SKILL.md`) should this ever be
+published as a plugin.
 
 ## Architecture: progressive disclosure
 
@@ -82,7 +84,7 @@ The template path resolves relative to the script's own location, so it works fr
 python3 scripts/fill_sheet.py values.json [output.xlsx]
 ```
 
-Run from inside the skill directory. With no output path it writes
+Run from inside `skills/sketchy-stock-analysis/`. With no output path it writes
 `<Company_Name>_Sketchy_Stock_Checklist.xlsx` to the cwd. With **no arguments it prints the
 full JSON schema docstring** — the fastest way to see the current key list.
 
@@ -98,13 +100,14 @@ Install for local testing (symlink so `git pull` updates it; Claude Code follows
 the skills directory and hot-reloads `SKILL.md` edits without a restart):
 
 ```bash
-ln -s "$PWD/sketchy-stock-analysis" ~/.claude/skills/sketchy-stock-analysis
+ln -s "$PWD/skills/sketchy-stock-analysis" ~/.claude/skills/sketchy-stock-analysis
 ```
 
-Package for claude.ai upload:
+Package for claude.ai upload (zip from inside `skills/` so the skill folder is at the
+archive's top level, without the repo scaffolding):
 
 ```bash
-zip -r sketchy-stock-analysis.zip sketchy-stock-analysis
+cd skills && zip -r ../sketchy-stock-analysis.zip sketchy-stock-analysis
 ```
 
 ## Verifying a change

@@ -44,12 +44,12 @@ into `assets/template.xlsx` without disturbing the formatting, and gives you the
 ## What it actually does
 
 When the skill triggers, Claude runs a six-step workflow defined in
-[`SKILL.md`](sketchy-stock-analysis/SKILL.md):
+[`SKILL.md`](skills/sketchy-stock-analysis/SKILL.md):
 
 1. **Identify the stock.** Resolves the company name you gave it to an NSE/BSE ticker
    (web-searching `COMPANY NAME screener.in` when unsure), and confirms the company name on
    the page matches what you asked for.
-2. **Gather the data.** Reads [`references/field-reference.md`](sketchy-stock-analysis/references/field-reference.md)
+2. **Gather the data.** Reads [`references/field-reference.md`](skills/sketchy-stock-analysis/references/field-reference.md)
    for the sourcing rules, then fetches the Screener.in company page — `/consolidated/`
    first, falling back to standalone — and pulls the raw figures. Tickertape and Finology
    Ticker fill in only what Screener doesn't expose (sector P/E, market P/E).
@@ -61,7 +61,7 @@ When the skill triggers, Claude runs a six-step workflow defined in
    restatement of the number. Then a 2–5 sentence narrative pitch: what the company does,
    its growth category, the valuation call, balance-sheet safety, cash quality, key risk.
 5. **Fill the template.** Assembles a values JSON and runs
-   [`scripts/fill_sheet.py`](sketchy-stock-analysis/scripts/fill_sheet.py), which writes
+   [`scripts/fill_sheet.py`](skills/sketchy-stock-analysis/scripts/fill_sheet.py), which writes
    only into the Data and Inference columns of the bundled template.
 6. **Verify and deliver.** Reopens the saved file, sanity-checks the derived ratios for
    internal consistency (PEG ≈ P/E ÷ growth, FCF ≈ CFO − Capex), and hands you the workbook
@@ -127,7 +127,7 @@ ROCE, ROE, promoter holding and pledging, dividend yield, working-capital days, 
 liabilities. Then the **Story** block: the narrative thesis.
 
 Full sourcing rules and formulas live in
-[`references/field-reference.md`](sketchy-stock-analysis/references/field-reference.md).
+[`references/field-reference.md`](skills/sketchy-stock-analysis/references/field-reference.md).
 
 ## The output workbook
 
@@ -157,21 +157,26 @@ means the formatting is exactly preserved every time.
 ## Repository layout
 
 ```
-sketchy-stock-analysis/            # repo root
-├── README.md                      # you are here
-└── sketchy-stock-analysis/        # ← the skill folder (this is what you install)
-    ├── SKILL.md                   # entry point: frontmatter trigger + workflow
-    ├── references/
-    │   └── field-reference.md     # sourcing, formulas, inference rules
-    ├── scripts/
-    │   └── fill_sheet.py          # values JSON → filled workbook
-    ├── assets/
-    │   └── template.xlsx          # the blank checklist template
-    └── .gitignore                 # ignores generated outputs and values*.json
+sketchy-stock-analysis/                # repo root
+├── README.md                          # you are here
+├── CLAUDE.md                          # notes for Claude Code working on this repo
+└── skills/
+    └── sketchy-stock-analysis/        # ← the skill (this is what you install)
+        ├── SKILL.md                   # entry point: frontmatter trigger + workflow
+        ├── references/
+        │   └── field-reference.md     # sourcing, formulas, inference rules
+        ├── scripts/
+        │   └── fill_sheet.py          # values JSON → filled workbook
+        ├── assets/
+        │   └── template.xlsx          # the blank checklist template
+        └── .gitignore                 # ignores generated outputs and values*.json
 ```
 
-The repo and the skill folder share a name. **The inner folder is the skill** — that's the
-one that goes into a skills directory or gets zipped.
+**`skills/sketchy-stock-analysis/` is the skill** — that folder is what goes into a skills
+directory or gets zipped. Everything above it is repo scaffolding and is not shipped.
+
+Its name is load-bearing: for personal and project skills the slash command comes from the
+directory name, so renaming it to anything else changes the command to match.
 
 ## Requirements
 
@@ -202,7 +207,7 @@ git clone https://github.com/sketchypuff/sketchy-stock-analysis.git ~/src/sketch
 ```
 
 ```bash
-ln -s ~/src/sketchy-stock-analysis/sketchy-stock-analysis ~/.claude/skills/sketchy-stock-analysis
+ln -s ~/src/sketchy-stock-analysis/skills/sketchy-stock-analysis ~/.claude/skills/sketchy-stock-analysis
 ```
 
 Claude Code follows symlinks in the personal and project skills locations and reads
@@ -211,7 +216,7 @@ Claude Code follows symlinks in the personal and project skills locations and re
 **Or just copy it:**
 
 ```bash
-cp -R ~/src/sketchy-stock-analysis/sketchy-stock-analysis ~/.claude/skills/sketchy-stock-analysis
+cp -R ~/src/sketchy-stock-analysis/skills/sketchy-stock-analysis ~/.claude/skills/sketchy-stock-analysis
 ```
 
 Claude Code watches the skills directories, so the skill shows up in the current session
@@ -224,7 +229,7 @@ To make it available only inside one repo — and to everyone who clones that re
 `.claude/skills/<skill-name>/SKILL.md` and commit it:
 
 ```bash
-mkdir -p .claude/skills && cp -R ~/src/sketchy-stock-analysis/sketchy-stock-analysis .claude/skills/sketchy-stock-analysis
+mkdir -p .claude/skills && cp -R ~/src/sketchy-stock-analysis/skills/sketchy-stock-analysis .claude/skills/sketchy-stock-analysis
 ```
 
 Project skills load from `.claude/skills/` in your starting directory and every parent up to
@@ -236,7 +241,7 @@ Package the skill folder as a zip and upload it in your skills settings on claud
 **Customize** in the Claude Desktop sidebar:
 
 ```bash
-cd ~/src/sketchy-stock-analysis && zip -r sketchy-stock-analysis.zip sketchy-stock-analysis
+cd ~/src/sketchy-stock-analysis/skills && zip -r ../sketchy-stock-analysis.zip sketchy-stock-analysis
 ```
 
 Uploads accept a narrower frontmatter spec than Claude Code does — only `name`,
@@ -354,12 +359,12 @@ also take a `label` that overwrites column A.
 ```
 
 Each key maps to a fixed row in the template. If you rearrange the template, update the `ROW`
-dict at the top of [`fill_sheet.py`](sketchy-stock-analysis/scripts/fill_sheet.py) to match.
+dict at the top of [`fill_sheet.py`](skills/sketchy-stock-analysis/scripts/fill_sheet.py) to match.
 
 ## Customizing it
 
 - **Different thresholds.** The rules of thumb live in prose in
-  [`field-reference.md`](sketchy-stock-analysis/references/field-reference.md) — edit them
+  [`field-reference.md`](skills/sketchy-stock-analysis/references/field-reference.md) — edit them
   there and the inferences follow.
 - **Different template.** Replace `assets/template.xlsx` and update the `ROW` map in
   `fill_sheet.py`. Nothing else hardcodes the layout.
